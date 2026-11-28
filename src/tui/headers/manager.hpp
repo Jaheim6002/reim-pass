@@ -1,9 +1,10 @@
 #pragma once
 #include "common.hpp"
+#include "../../core/headers/context.hpp"
 
 class MainProgram : TuiCommon {
 public:
-    int run(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show, int genPassLenght);
+    int run(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
 
 private:
     struct LoginRow {
@@ -20,11 +21,7 @@ private:
     void selectData(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
     void updateData(sqlite3* data, const std::string& passphrase);
     void deleteData(sqlite3* data, const std::string& passphrase);
-    void generatePassword(bool copy, int copySec, bool show, int genPassLenght);
+    void generatePassword(bool copy, int copySec, bool show);
     void printBrowseMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
-    void printMainMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show, int genPassLenght);
-    static bool inPath(const std::string& programName);
-    static std::optional<std::vector<std::string>> detectClipboard();
-    static bool runWithInput(const std::vector<std::string>& args, const std::string& input);
-    bool copyToClipboard(const std::string& password, int seconds = 20);
+    void printMainMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
 };

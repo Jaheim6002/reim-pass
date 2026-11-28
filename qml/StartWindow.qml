@@ -67,40 +67,96 @@ ApplicationWindow {
         }
     }
 
+    Item {
+        focus: true;
+
+        Keys.onEnterPressed: {
+            console.log("Enter pressed");
+            if (firstPassphrase.activeFocus && secondPassphrase.visible) {
+                console.log("Enter pressed in first field");
+                secondPassphrase.activeFocus = true;
+            } else if (second.activeFocus || (firstPassphrase.activeFocus && !secondPassphrase.visible)) {
+                console.log("Enter pressed in final field");
+                logInButton.clicked();
+            }
+        }
+    }
+
     TextField {
         id: firstPassphrase;
-        width: 300; height: 44;
-        y: 150;
-        anchors.horizontalCenter: parent.horizontalCenter;
+        width: 270; height: 44;
+        x: (parent.width - width) / 2 - 20; y: 150;
         placeholderText: qsTr("Enter Passphrase");
-        echoMode: TextInput.Password;
+        
         color: Theme.lightText;
         leftPadding: 12;
         selectByMouse: true;
 
+        echoMode: if (firstEcho.selected) {
+            TextInput.Normal;
+        } else {
+            TextInput.Password;
+        }
+        passwordCharacter: "•";
+
         background: Rectangle {
             radius: 8;
+            width: parent.width + 30;
             color: Theme.buttonBackground;
             border.width: 0.5; border.color: firstPassphrase.activeFocus ?  Theme.selectedBorder : Theme.containerBorder;
+        }
+
+        Keys.onReturnPressed: {
+            if (secondPassphrase.visible) {
+                firstPassphrase.activeFocus = false;
+                secondPassphrase.activeFocus = true;
+            } else {
+                logInButton.clicked();
+            }
+        }
+
+        EchoButton {
+            id: firstEcho;
+            width: 18; height: width;
+            x: parent.width;
+            anchors.verticalCenter: parent.verticalCenter;
         }
     }
 
     TextField {
         id: secondPassphrase;
-        width: 300; height: 44;
-        y: 200;
-        anchors.horizontalCenter: parent.horizontalCenter;
+        width: 270; height: 44;
+        x: (parent.width - width) / 2 - 20; y: 200;
         placeholderText: qsTr("Enter it once again");
-        echoMode: TextInput.Password;
+        
         color: Theme.lightText;
         leftPadding: 12;
         selectByMouse: true;
         visible: !bridge.registered;
 
+        echoMode: if (secondEcho.selected) {
+            TextInput.Normal;
+        } else {
+            TextInput.Password;
+        }
+        passwordCharacter: "•";
+
+        Keys.onReturnPressed: {
+            logInButton.clicked();
+        }
+
         background: Rectangle {
             radius: 8;
+            width: parent.width + 30;
             color: Theme.buttonBackground;
             border.width: 0.5; border.color: secondPassphrase.activeFocus ? Theme.selectedBorder : Theme.containerBorder;
+        }
+
+        EchoButton {
+            id: secondEcho;
+            width: 18; height: width;
+            x: parent.width;
+            anchors.verticalCenter: parent.verticalCenter;
         }
     }
 

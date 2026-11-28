@@ -89,15 +89,20 @@ if(REIM_BUILD_GUI)
             qml/ManagerWindow.qml
             qml/SidebarButton.qml
             qml/ToolbarButton.qml
+            qml/EchoButton.qml
             qml/themes/Theme.qml
             qml/assets/Icons.qml
         RESOURCES
             assets/icons/logo.svg
             assets/icons/streamline/key.svg
             assets/icons/streamline/cog.svg
+            assets/icons/streamline/cloud.svg
             assets/icons/streamline/add.svg
             assets/icons/streamline/bin.svg
             assets/icons/streamline/edit.svg
+            assets/icons/streamline/copy.svg
+            assets/icons/streamline/eye-closed.svg
+            assets/icons/streamline/eye-open.svg
         SOURCES
             src/gui/qml/login.hpp
             src/gui/qml/login.cpp
@@ -105,6 +110,8 @@ if(REIM_BUILD_GUI)
             src/gui/qml/loginList.cpp
             src/gui/qml/browseData.hpp
             src/gui/qml/browseData.cpp
+            src/gui/qml/synchronising.hpp
+            src/gui/qml/synchronising.cpp
     )
 
     target_include_directories(reim-pass-gui PRIVATE

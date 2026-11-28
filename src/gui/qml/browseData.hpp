@@ -12,6 +12,7 @@ class BrowseData : public QObject {
     Q_PROPERTY(QString site READ site NOTIFY siteChanged)
     Q_PROPERTY(QString login READ login NOTIFY loginChanged)
     Q_PROPERTY(QString password READ password NOTIFY passwordChanged)
+    Q_PROPERTY(QString filter WRITE setFilter)
 
     QML_ELEMENT
 public:
@@ -35,6 +36,7 @@ public:
     void setSite(QString value);
     void setLogin(QString value);
     void setPassword(QString value);
+    void setFilter(QString value);
 
     // Functions
     Q_INVOKABLE void SelectList ();
@@ -42,6 +44,8 @@ public:
     Q_INVOKABLE void InsertData (QString site, QString login, QString password);
     Q_INVOKABLE void DeleteData (int id);
     Q_INVOKABLE void UpdateData (int id, QString site, QString login, QString password);
+    Q_INVOKABLE void CopyToClipboard (QString value);
+    Q_INVOKABLE QString GeneratePassword ();
 signals:
     void listChanged();
     void siteChanged();

@@ -1,5 +1,6 @@
 #include "browseData.hpp"
 #include "core/headers/context.hpp"
+#include <qobject.h>
 
 void BrowseData::setSite(QString value) {
     m_site = value;
@@ -16,6 +17,11 @@ void BrowseData::setLogin(QString value) {
 void BrowseData::setPassword(QString value) {
     m_password = value;
     emit passwordChanged();
+}
+
+
+void BrowseData::setFilter(QString value) {
+    m_filter = value;
 }
 
 
@@ -136,4 +142,26 @@ void BrowseData::DeleteData(int id) {
     } else {
         qDebug() << "BrowseData::DeleteData — login data DELETE: Failed: SQL Error";
     }
+}
+
+
+void BrowseData::CopyToClipboard(QString value) {
+    Common cm;
+
+    std::string std_value = value.toStdString();
+
+    if (cm.copyToClipboard(std_value, AppContext::Get().copySeconds)) {
+        qDebug() << "BrowseData::CopyToClipboard — copying to clipboard: Success!";
+    } else {
+        qDebug() << "BrowseData::CopyToClipboard — copying to clipboard: Failed: Couldn't find clipboard";
+    }
+}
+
+
+QString BrowseData::GeneratePassword() {
+    Common cm;
+
+    QString password = QString::fromStdString(cm.generatePass(AppContext::Get().genPassLenght));
+
+    return password;
 }

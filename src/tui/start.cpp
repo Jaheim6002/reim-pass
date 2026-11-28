@@ -103,7 +103,7 @@ class StartProgram : TuiCommon {
                 return 1;
             }
 
-            mp.run(data, passphrase, copyPassword, copySeconds, showPassword, genPassLenght);
+            mp.run(data, passphrase, copyPassword, copySeconds, showPassword);
 
             sqlite3_close(data);
             if (sync) {

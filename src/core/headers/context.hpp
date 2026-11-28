@@ -1,5 +1,6 @@
 #pragma once
 #include "config.hpp"
+#include "merge.hpp"
 
 class AppContext {
 public:
@@ -28,6 +29,7 @@ public:
     bool firstRun = false;
 
     void initApp ();
+    void replicate ();
 private:
     AppContext() = default;
 };

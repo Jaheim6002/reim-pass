@@ -11,12 +11,20 @@ ApplicationWindow {
     visible: true;
     color: Theme.defBackground;
     title: qsTr("Reim Pass — Manager");
-    onClosing: Qt.quit()
+    onClosing: {
+        syncBox.visible = true;
+        sync.Replicate();
+        Qt.quit();
+    }
 
     property string currentPage: "passwords";
 
     BrowseData {
         id: bridge;
+    }
+
+    Synchronising {
+        id: sync;
     }
 
     Component.onCompleted: {
@@ -101,14 +109,58 @@ ApplicationWindow {
                     color: Theme.lightText;
                 }
             }
-            SidebarButton {
-                id: settingsButton;
+            // SidebarButton {
+            //     id: settingsButton;
 
-                selected: root.currentPage === "settings";
-                onClicked: root.currentPage = "settings";
+            //     selected: root.currentPage === "settings";
+            //     onClicked: root.currentPage = "settings";
+
+            //     Image {
+            //         id: cogicon
+
+            //         width: 32; height: width;
+            //         x: 12;
+
+            //         anchors.verticalCenter: parent.verticalCenter;
+            //         sourceSize.width: width; sourceSize.height: height;
+
+            //         source: Icons.cog;
+
+            //         layer.enabled: true;
+            //         layer.effect: MultiEffect {
+            //             colorization: 1.0;
+            //             brightness: 1.0;
+            //             colorizationColor: Theme.lightText;
+            //         }
+            //     }
+
+            //     Text {
+            //         anchors.fill: parent;
+            //         anchors.leftMargin: 12 + cogicon.x + cogicon.width;
+            //         verticalAlignment: Text.AlignVCenter;
+
+            //         text: "Settings";
+            //         font.pointSize: 16;
+            //         color: Theme.lightText;
+            //     }
+            // }
+
+            SidebarButton {
+                id: syncButton;
+
+                selected: syncBox.visible;
+                onClicked: {
+                    syncBox.visible = true;
+                    sync.Replicate();
+                    bridge.SelectList();
+                    listedDataList.currentIndex = -1;
+                    syncBox.visible = false;
+                }
+
+                visible: sync.enabled;
 
                 Image {
-                    id: cogicon
+                    id: cloudicon
 
                     width: 32; height: width;
                     x: 12;
@@ -116,7 +168,7 @@ ApplicationWindow {
                     anchors.verticalCenter: parent.verticalCenter;
                     sourceSize.width: width; sourceSize.height: height;
 
-                    source: Icons.cog;
+                    source: Icons.cloud;
 
                     layer.enabled: true;
                     layer.effect: MultiEffect {
@@ -128,10 +180,10 @@ ApplicationWindow {
 
                 Text {
                     anchors.fill: parent;
-                    anchors.leftMargin: 12 + cogicon.x + cogicon.width;
+                    anchors.leftMargin: 12 + cloudicon.x + cloudicon.width;
                     verticalAlignment: Text.AlignVCenter;
 
-                    text: "Settings";
+                    text: "Synchronise";
                     font.pointSize: 16;
                     color: Theme.lightText;
                 }
@@ -184,6 +236,11 @@ ApplicationWindow {
             selectByMouse: true;
             visible: true;
 
+            Keys.onReturnPressed: {
+                bridge.filter = text;
+                bridge.SelectList();
+            }
+
             background: Rectangle {
                 radius: 8;
                 color: Theme.buttonBackground;
@@ -205,6 +262,12 @@ ApplicationWindow {
         // Toolbar
         Rectangle {
             id: toolbar;
+
+            visible: if (addButton.visible == true || deleteButton.visible == true || editButton.visible == true) {
+                false;
+            } else {
+                true;
+            }
 
             width: parent.width; height: 20;
             y: searcher.height;
@@ -325,9 +388,8 @@ ApplicationWindow {
         TextArea {
             id: siteText;
 
-            y: searcher.height + toolbar.height + 20; 
-            width: parent.width - 40; height: 35;
-            anchors.horizontalCenter: parent.horizontalCenter;
+            x: 20; y: searcher.height + toolbar.height + 20; 
+            width: parent.width - 65; height: 35;
             readOnly: true;
             visible: if (listedDataList.currentIndex == -1) {
                 false;
@@ -344,15 +406,45 @@ ApplicationWindow {
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
+            }
+        }
+
+        Image {
+            id: copySiteButt;
+
+            x: siteText.width + 35; y: siteText.y + siteText.height / 4;
+            width: 18; height: width;
+
+            visible: siteText.visible;
+
+            source: Icons.copy
+            sourceSize.width: width; sourceSize.height: height;
+
+            signal clicked();
+            onClicked: bridge.CopyToClipboard(siteText.text);
+
+            layer.enabled: true;
+            layer.effect: MultiEffect {
+                colorization: 1.0;
+                brightness: 1.0;
+                colorizationColor: copySiteArea.pressed ? Theme.selectedText : Theme.lightText;
+            }
+
+            MouseArea {
+                id: copySiteArea;
+
+                anchors.fill: parent;
+                hoverEnabled: true;
+
+                onClicked: parent.clicked();
             }
         }
 
         TextArea {
             id: loginText;
 
-            y: searcher.height + toolbar.height + 40 + height; 
-            width: parent.width - 40; height: 35;
-            anchors.horizontalCenter: parent.horizontalCenter;
+            x: 20; y: searcher.height + toolbar.height + 40 + height; 
+            width: parent.width - 65; height: 35;
             readOnly: true;
             visible: if (listedDataList.currentIndex == -1) {
                 false;
@@ -372,12 +464,44 @@ ApplicationWindow {
             }
         }
 
+        Image {
+            id: copyLoginButt;
+
+            x: loginText.width + 35; y: loginText.y + loginText.height / 4;
+            width: 18; height: width;
+
+            visible: loginText.visible;
+
+            source: Icons.copy
+            sourceSize.width: width; sourceSize.height: height;
+
+            signal clicked();
+            onClicked: bridge.CopyToClipboard(loginText.text);
+
+            layer.enabled: true;
+            layer.effect: MultiEffect {
+                colorization: 1.0;
+                brightness: 1.0;
+                colorizationColor: copyLoginArea.pressed ? Theme.selectedText : Theme.lightText;
+            }
+
+            MouseArea {
+                id: copyLoginArea;
+
+                anchors.fill: parent;
+                hoverEnabled: true;
+
+                onClicked: parent.clicked();
+            }
+        }
+
         TextArea {
             id: passwordText;
 
-            y: searcher.height + toolbar.height + 60 + height * 2; 
-            width: parent.width - 40; height: 35;
-            anchors.horizontalCenter: parent.horizontalCenter;
+            property string value;
+
+            x: 20; y: searcher.height + toolbar.height + 60 + height * 2; 
+            width: parent.width - 95; height: 35;
             readOnly: true;
             visible: if (listedDataList.currentIndex == -1) {
                 false;
@@ -385,15 +509,56 @@ ApplicationWindow {
                 true;
             }
 
-            text: "Empty"
+            text: if (areaEcho.selected) {
+                value;
+            } else {
+                "••••••••••••••••"
+            }
 
             background: Rectangle {
                 radius: 8;
-                width: parent.width;
-                anchors.horizontalCenter: parent.horizontalCenter;
+                width: parent.width + 30;
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
+            }
+
+            EchoButton {
+                id: areaEcho;
+                width: 18; height: width;
+                x: parent.width;
+                anchors.verticalCenter: parent.verticalCenter;
+            }
+        }
+
+        Image {
+            id: copyPasswordButt;
+
+            x: passwordText.width + 65; y: passwordText.y + passwordText.height / 4;
+            width: 18; height: width;
+
+            visible: passwordText.visible;
+
+            source: Icons.copy
+            sourceSize.width: width; sourceSize.height: height;
+
+            signal clicked();
+            onClicked: bridge.CopyToClipboard(passwordText.value);
+
+            layer.enabled: true;
+            layer.effect: MultiEffect {
+                colorization: 1.0;
+                brightness: 1.0;
+                colorizationColor: copyPassArea.pressed ? Theme.selectedText : Theme.lightText;
+            }
+
+            MouseArea {
+                id: copyPassArea;
+
+                anchors.fill: parent;
+                hoverEnabled: true;
+
+                onClicked: parent.clicked();
             }
         }
 
@@ -442,22 +607,61 @@ ApplicationWindow {
         TextField {
             id: passwordField;
 
-            y: searcher.height + toolbar.height + 60 + height * 2; 
-            width: parent.width - 40; height: 35;
-            anchors.horizontalCenter: parent.horizontalCenter;
+            x: 20; y: searcher.height + toolbar.height + 60 + height * 2; 
+            width: parent.width - 95; height: 35;
             visible: false;
 
-            echoMode: TextInput.Password;
+            echoMode: if (fieldEcho.selected) {
+                TextInput.Normal;
+            } else {
+                TextInput.Password;
+            }
+            passwordCharacter: "•";
             selectByMouse: true;
             placeholderText: qsTr("Password");
 
             background: Rectangle {
                 radius: 8;
-                width: parent.width;
-                anchors.horizontalCenter: parent.horizontalCenter;
+                width: parent.width + 30;
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
+            }
+
+            EchoButton {
+                id: fieldEcho;
+                width: 18; height: width;
+                x: parent.width;
+                anchors.verticalCenter: parent.verticalCenter;
+            }
+        }
+
+        Image {
+            id: genPasswordButt;
+
+            x: passwordField.width + 65; y: passwordField.y + passwordField.height / 4;
+            width: 18; height: width;
+
+            visible: passwordField.visible;
+
+            source: Icons.key
+            sourceSize.width: width; sourceSize.height: height;
+
+            signal clicked();
+            onClicked: passwordField.text = bridge.GeneratePassword();
+
+            layer.enabled: true;
+            layer.effect: MultiEffect {
+                colorization: 1.0;
+                brightness: 1.0;
+                colorizationColor: Theme.lightText;
+            }
+
+            MouseArea {
+                anchors.fill: parent;
+                hoverEnabled: true;
+
+                onClicked: parent.clicked();
             }
         }
 
@@ -603,7 +807,7 @@ ApplicationWindow {
                     anchors.fill: parent;
                     hoverEnabled: true;
                     onClicked: {
-                        siteField.visible = false; loginField.visible = false; passwordField = false;
+                        siteField.visible = false; loginField.visible = false; passwordField.visible = false;
                         addButton.visible = false; editButton.visible = false; deleteButton.visible = false;
                         deleteWarning.visible = false;
                         listedDataList.currentIndex = parent.index;
@@ -612,10 +816,27 @@ ApplicationWindow {
                         deleteData.selectedId = parent.selectedId;
                         siteText.text = bridge.site;
                         loginText.text = bridge.login;
-                        passwordText.text = bridge.password;
+                        passwordText.value = bridge.password;
                     }
                 }
             }
+        }
+    }
+
+    Rectangle {
+        id: syncBox
+
+        width: root.width; height: root.height;
+        color: root.color;
+
+        visible: false;
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter;
+            anchors.verticalCenter: parent.verticalCenter;
+            color: Theme.lightText;
+
+            text: "Synchronising...";
         }
     }
 }

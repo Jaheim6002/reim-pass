@@ -13,6 +13,7 @@ QtObject {
     readonly property color panelSelectedBackground: '#80192f';
     // Text
     readonly property color lightText: "#fdc9d4";
+    readonly property color selectedText: '#f8a6b8';
     readonly property color grayText: "#a53048";
     readonly property color headerText: "#e2214a";
     // Borders
