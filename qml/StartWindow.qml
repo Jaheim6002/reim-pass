@@ -67,21 +67,6 @@ ApplicationWindow {
         }
     }
 
-    Item {
-        focus: true;
-
-        Keys.onEnterPressed: {
-            console.log("Enter pressed");
-            if (firstPassphrase.activeFocus && secondPassphrase.visible) {
-                console.log("Enter pressed in first field");
-                secondPassphrase.activeFocus = true;
-            } else if (second.activeFocus || (firstPassphrase.activeFocus && !secondPassphrase.visible)) {
-                console.log("Enter pressed in final field");
-                logInButton.clicked();
-            }
-        }
-    }
-
     TextField {
         id: firstPassphrase;
         width: 270; height: 44;

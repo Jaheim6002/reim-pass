@@ -573,6 +573,11 @@ ApplicationWindow {
             selectByMouse: true;
             placeholderText: qsTr("Site");
 
+            Keys.onReturnPressed: {
+                siteField.activeFocus = false;
+                loginField.activeFocus = true;
+            }
+
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
@@ -593,6 +598,11 @@ ApplicationWindow {
 
             selectByMouse: true;
             placeholderText: qsTr("Login");
+
+            Keys.onReturnPressed: {
+                loginField.activeFocus = false;
+                passwordField.activeFocus = true;
+            }
 
             background: Rectangle {
                 radius: 8;
@@ -619,6 +629,15 @@ ApplicationWindow {
             passwordCharacter: "•";
             selectByMouse: true;
             placeholderText: qsTr("Password");
+
+            Keys.onReturnPressed: {
+                passwordField.activeFocus = false;
+                if (addButton.visible) {
+                    addButton.clicked();
+                } else if (editButton.visible) {
+                    editButton.clicked();
+                }
+            }
 
             background: Rectangle {
                 radius: 8;
@@ -688,7 +707,8 @@ ApplicationWindow {
                 if (siteField.text == "" || loginField.text == "" || passwordField.text == "") {
                     return;
                 } else {
-                    siteField.visible = false; loginField.visible = false; passwordField.visible = false; 
+                    siteField.visible = false; loginField.visible = false; passwordField.visible = false;
+                    
                     addButton.visible = false;
                     bridge.InsertData(siteField.text, loginField.text, passwordField.text);
                     bridge.SelectList();
@@ -747,6 +767,7 @@ ApplicationWindow {
                     return;
                 } else {
                     siteField.visible = false; loginField.visible = false; passwordField.visible = false; 
+                    siteField.text = ""; loginField.text = ""; passwordField.text = ""; 
                     editButton.visible = false;
                     bridge.UpdateData(selectedId, siteField.text, loginField.text, passwordField.text);
                     bridge.SelectList();

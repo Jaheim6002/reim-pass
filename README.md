@@ -47,10 +47,16 @@ Everything is written in C++.
 
 ### Dependencies
 
+**For any version:**
+1. SQLite 3
+2. libsodium
+3. nlohmann/json
+
+**For TUI:**
 1. ncurses
-2. SQLite 3
-3. libsodium
-4. nlohmann/json
+
+**For GUI:**
+1. Qt Quick 6.5
 
 ### Compilation
 
@@ -61,7 +67,9 @@ cmake -S . -B build
 cmake --build build
 ```
 
-And optionally (recommended for a comfort use) you can install the program globally with:
+Add `-DREIM_BUILD_GUI=OFF` or `-DREIM_BUILD_TUI=OFF` at the end of `cmake -S . -B build` to don't build GUI or TUI version of Reim Pass.
+
+Optionally (recommended for a comfort use) you can install the program globally with:
 
 ```bash
 sudo cmake --install build
