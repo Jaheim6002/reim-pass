@@ -3,14 +3,17 @@
 #include <sys/wait.h>
 
 
-int MainProgram::run(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show) {
-    printMainMenu(data, passphrase, copy, copySec, show);
+int MainProgram::run() {
+    printMainMenu();
     return 0;
 }
 
-void MainProgram::insertData(sqlite3* data, const std::string& passphrase) {
+void MainProgram::insertData() {
     clear();
     mvprintw(1, 2, "--=/ REIM-PASS \\=--");
+
+    sqlite3* data = AppContext::Get().data;
+    const std::string& passphrase = AppContext::Get().passphrase;
 
     std::string site = inputRequired(3, "Site");
     std::string login = inputRequired(4, "Login");
@@ -29,8 +32,10 @@ void MainProgram::insertData(sqlite3* data, const std::string& passphrase) {
     getch();
 }
 
-std::vector<MainProgram::LoginRow> MainProgram::fetchRows(sqlite3* db, const std::string& filter) {
+std::vector<MainProgram::LoginRow> MainProgram::fetchRows(const std::string& filter) {
     std::vector<LoginRow> rows;
+
+    sqlite3* data = AppContext::Get().data;
 
     const char* selectQuery =
         "SELECT id, site, login, password, last FROM login_data "
@@ -39,7 +44,7 @@ std::vector<MainProgram::LoginRow> MainProgram::fetchRows(sqlite3* db, const std
         "ORDER BY site DESC, last ASC;";
 
     sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(db, selectQuery, -1, &stmt, nullptr) != SQLITE_OK) {
+    if (sqlite3_prepare_v2(data, selectQuery, -1, &stmt, nullptr) != SQLITE_OK) {
         return rows;
     }
 
@@ -65,12 +70,12 @@ std::vector<MainProgram::LoginRow> MainProgram::fetchRows(sqlite3* db, const std
     return rows;
 }
 
-std::optional<MainProgram::LoginRow> MainProgram::pickRow(sqlite3* data) {
+std::optional<MainProgram::LoginRow> MainProgram::pickRow() {
     clear();
     mvprintw(1, 2, "--=/ REIM-PASS \\=--");
     std::string filter = input(3, "Search (empty = all)");
 
-    std::vector<LoginRow> rows = fetchRows(data, filter);
+    std::vector<LoginRow> rows = fetchRows(filter);
 
     std::vector<std::string> menu;
     for (const auto& r : rows) {
@@ -88,12 +93,17 @@ std::optional<MainProgram::LoginRow> MainProgram::pickRow(sqlite3* data) {
     return std::move(rows[sel]);
 }
 
-void MainProgram::selectData(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show) {
-    auto picked = pickRow(data);
+void MainProgram::selectData() {
+    auto picked = pickRow();
     if (!picked) {
         return;
     }
     const LoginRow& row = *picked;
+
+    const std::string& passphrase = AppContext::Get().passphrase;
+    bool copy = AppContext::Get().copyPassword;
+    int copySec = AppContext::Get().copySeconds;
+    bool show = AppContext::Get().showPassword;
 
     std::string plain;
     clear();
@@ -124,12 +134,15 @@ void MainProgram::selectData(sqlite3* data, const std::string& passphrase, bool 
     sodium_memzero(plain.data(), plain.size());
 }
 
-void MainProgram::updateData(sqlite3* data, const std::string& passphrase) {
-    auto picked = pickRow(data);
+void MainProgram::updateData() {
+    auto picked = pickRow();
     if (!picked) {
         return;
     }
     const LoginRow& row = *picked;
+
+    sqlite3* data = AppContext::Get().data;
+    const std::string& passphrase = AppContext::Get().passphrase;
 
     std::string plain;
     clear();
@@ -173,12 +186,15 @@ void MainProgram::updateData(sqlite3* data, const std::string& passphrase) {
     getch();
 }
 
-void MainProgram::deleteData(sqlite3* data, const std::string& passphrase) {
-    auto picked = pickRow(data);
+void MainProgram::deleteData() {
+    auto picked = pickRow();
     if (!picked) {
         return;
     }
     const LoginRow& row = *picked;
+
+    sqlite3* data = AppContext::Get().data;
+    const std::string& passphrase = AppContext::Get().passphrase;
 
     std::string plain;
 
@@ -216,11 +232,15 @@ void MainProgram::deleteData(sqlite3* data, const std::string& passphrase) {
     getch();
 }
 
-void MainProgram::generatePassword(bool copy, int copySec, bool show) {
+void MainProgram::generatePassword() {
     std::string password = generatePass(AppContext::Get().genPassLenght);
 
     clear();
     mvprintw(1, 2, "--=/ REIM-PASS \\=--");
+
+    bool copy = AppContext::Get().copyPassword;
+    int copySec = AppContext::Get().copySeconds;
+    bool show = AppContext::Get().showPassword;
 
     mvprintw(3, 4, "Password generated:");
     if (show) {
@@ -240,7 +260,7 @@ void MainProgram::generatePassword(bool copy, int copySec, bool show) {
     sodium_memzero(password.data(), password.size());
 }
 
-void MainProgram::printBrowseMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show) {
+void MainProgram::printBrowseMenu() {
     std::vector<std::string> browseMenu = {
         "> Browse login data",
         "> Update login data",
@@ -254,20 +274,20 @@ void MainProgram::printBrowseMenu(sqlite3* data, const std::string& passphrase, 
 
     switch (selected) {
         case 0:
-            selectData(data, passphrase, copy, copySec, show);
+            selectData();
             break;
         case 1:
-            updateData(data, passphrase);
+            updateData();
             break;
         case 2:
-            deleteData(data, passphrase);
+            deleteData();
             break;
         case 3:
             return;
     }
 }
 
-void MainProgram::printMainMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show) {
+void MainProgram::printMainMenu() {
     std::vector<std::string> mainMenu = {
         "> Add login data",
         "> Browse login data",
@@ -283,13 +303,13 @@ void MainProgram::printMainMenu(sqlite3* data, const std::string& passphrase, bo
 
         switch (selected) {
             case 0:
-                insertData(data, passphrase);
+                insertData();
                 break;
             case 1:
-                printBrowseMenu(data, passphrase, copy, copySec, show);
+                printBrowseMenu();
                 break;
             case 2:
-                generatePassword(copy, copySec, show);
+                generatePassword();
                 break;
             case 3:
                 return;

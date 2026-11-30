@@ -25,3 +25,13 @@ void AppContext::replicate () {
     merg.Sync(directory, e2ePass);
     sqlite3_open(dbPath.string().c_str(), &data);
 }
+
+void AppContext::saveAQuit () {
+    Merging merg;
+
+    sqlite3_close(data);
+    if (sync) {
+        merg.Sync(directory, e2ePass);
+    }
+    sodium_memzero(passphrase.data(), passphrase.size());
+}

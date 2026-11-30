@@ -18,6 +18,7 @@ public:
     }
 
     Q_INVOKABLE void Replicate ();
+    Q_INVOKABLE void Quit ();
 
 private:
     bool m_syncenabled = AppContext::Get().sync;

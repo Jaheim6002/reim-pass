@@ -30,6 +30,7 @@ public:
 
     void initApp ();
     void replicate ();
+    void saveAQuit ();
 private:
     AppContext() = default;
 };

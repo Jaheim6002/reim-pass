@@ -4,7 +4,7 @@
 
 class MainProgram : TuiCommon {
 public:
-    int run(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
+    int run();
 
 private:
     struct LoginRow {
@@ -15,13 +15,13 @@ private:
         std::string last;
     };
 
-    void insertData(sqlite3* data, const std::string& passphrase);
-    std::vector<LoginRow> fetchRows(sqlite3* db, const std::string& filter);
-    std::optional<LoginRow> pickRow(sqlite3* data);
-    void selectData(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
-    void updateData(sqlite3* data, const std::string& passphrase);
-    void deleteData(sqlite3* data, const std::string& passphrase);
-    void generatePassword(bool copy, int copySec, bool show);
-    void printBrowseMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
-    void printMainMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show);
+    void insertData();
+    std::vector<LoginRow> fetchRows(const std::string& filter);
+    std::optional<LoginRow> pickRow();
+    void selectData();
+    void updateData();
+    void deleteData();
+    void generatePassword();
+    void printBrowseMenu();
+    void printMainMenu();
 };

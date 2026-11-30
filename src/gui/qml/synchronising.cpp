@@ -1,6 +1,6 @@
 #include "synchronising.hpp"
 
-void Synchronising::Replicate() {
+void Synchronising::Replicate () {
     if (!AppContext::Get().sync) {
         qDebug() << "Synchronising::Replicate — sync is disabled: Returning void";
         return;
@@ -8,4 +8,9 @@ void Synchronising::Replicate() {
 
     AppContext::Get().replicate();
     qDebug() << "Synchronising::Replicate — Success!";
+}
+
+void Synchronising::Quit () {
+    AppContext::Get().saveAQuit();
+    qDebug() << "Synchronising::Quit — Success!";
 }

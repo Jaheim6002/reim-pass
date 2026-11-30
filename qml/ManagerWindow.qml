@@ -13,7 +13,7 @@ ApplicationWindow {
     title: qsTr("Reim Pass — Manager");
     onClosing: {
         syncBox.visible = true;
-        sync.Replicate();
+        sync.Quit();
         Qt.quit();
     }
 
