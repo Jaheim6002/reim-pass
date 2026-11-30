@@ -27,6 +27,10 @@ ApplicationWindow {
         id: sync;
     }
 
+    Settings {
+        id: settingsBridge;
+    }
+
     Component.onCompleted: {
         bridge.SelectList();
     }
@@ -78,7 +82,10 @@ ApplicationWindow {
                 id: passwordsButton;
 
                 selected: root.currentPage === "passwords";
-                onClicked: root.currentPage = "passwords";
+                onClicked: {
+                    root.currentPage = "passwords";
+                    settingsList.currentIndex = -1;
+                }
 
                 Image {
                     id: keyicon
@@ -109,41 +116,51 @@ ApplicationWindow {
                     color: Theme.lightText;
                 }
             }
-            // SidebarButton {
-            //     id: settingsButton;
+            SidebarButton {
+                id: settingsButton;
 
-            //     selected: root.currentPage === "settings";
-            //     onClicked: root.currentPage = "settings";
+                selected: root.currentPage === "settings";
+                onClicked: {
+                    root.currentPage = "settings";
+                    listedDataList.currentIndex = -1;
+                    siteField.visible = false;
+                    loginField.visible = false;
+                    passwordField.visible = false;
+                    addButton.visible = false;
+                    editButton.visible = false;
+                    deleteWarning.visible = false;
+                    deleteButton.visible = false;
+                }
 
-            //     Image {
-            //         id: cogicon
+                Image {
+                    id: cogicon
 
-            //         width: 32; height: width;
-            //         x: 12;
+                    width: 32; height: width;
+                    x: 12;
 
-            //         anchors.verticalCenter: parent.verticalCenter;
-            //         sourceSize.width: width; sourceSize.height: height;
+                    anchors.verticalCenter: parent.verticalCenter;
+                    sourceSize.width: width; sourceSize.height: height;
 
-            //         source: Icons.cog;
+                    source: Icons.cog;
 
-            //         layer.enabled: true;
-            //         layer.effect: MultiEffect {
-            //             colorization: 1.0;
-            //             brightness: 1.0;
-            //             colorizationColor: Theme.lightText;
-            //         }
-            //     }
+                    layer.enabled: true;
+                    layer.effect: MultiEffect {
+                        colorization: 1.0;
+                        brightness: 1.0;
+                        colorizationColor: Theme.lightText;
+                    }
+                }
 
-            //     Text {
-            //         anchors.fill: parent;
-            //         anchors.leftMargin: 12 + cogicon.x + cogicon.width;
-            //         verticalAlignment: Text.AlignVCenter;
+                Text {
+                    anchors.fill: parent;
+                    anchors.leftMargin: 12 + cogicon.x + cogicon.width;
+                    verticalAlignment: Text.AlignVCenter;
 
-            //         text: "Settings";
-            //         font.pointSize: 16;
-            //         color: Theme.lightText;
-            //     }
-            // }
+                    text: "Settings";
+                    font.pointSize: 16;
+                    color: Theme.lightText;
+                }
+            }
 
             SidebarButton {
                 id: syncButton;
@@ -263,7 +280,7 @@ ApplicationWindow {
         Rectangle {
             id: toolbar;
 
-            visible: if (addButton.visible == true || deleteButton.visible == true || editButton.visible == true) {
+            visible: if (addButton.visible == true || deleteButton.visible == true || editButton.visible == true || root.currentPage != "passwords") {
                 false;
             } else {
                 true;
@@ -788,6 +805,8 @@ ApplicationWindow {
     // Listed Data
     Rectangle {
         id: listedData;
+        
+        visible: root.currentPage === "passwords";
 
         width: root.width - (sidebarBackground.width + selectedData.width); height: root.height;
         x: sidebarBackground.width;
@@ -844,8 +863,209 @@ ApplicationWindow {
         }
     }
 
+    // Settings page
+    Rectangle {
+        id: settings;
+
+        width: root.width - (sidebarBackground.width + selectedData.width); height: root.height;
+        x: sidebarBackground.width;
+
+        color: Theme.defBackground;
+
+        visible: root.currentPage === "settings";
+
+        ListView {
+            id: settingsList
+            y: searcher.height;
+            width: parent.width; height: parent.height - searcher.height - footer.height;
+            clip: true;
+            model: ListModel {
+                ListElement {
+                    index: 0;
+                    name: "General";
+                }
+                ListElement {
+                    index: 1;
+                    name: "Synchronisation";
+                }
+            }
+            currentIndex: -1; // Nothing selected by default
+
+            ScrollBar.vertical: ScrollBar { }
+
+            delegate: Rectangle {
+                required property int index;
+                required property string name;
+
+                width: settingsList.width;
+                height: 40;
+                color: ListView.isCurrentItem        ? Theme.defSelectedBackground
+                     : settingsListMouse.containsMouse ? Theme.defHoveredBackground
+                     :                                 Theme.defBackground
+
+                Text {
+                    text: name;
+                    color: Theme.lightText;
+                    anchors.verticalCenter: parent.verticalCenter;
+                    leftPadding: 12;
+                }
+
+                MouseArea {
+                    id: settingsListMouse;
+                    anchors.fill: parent;
+                    hoverEnabled: true;
+                    onClicked: {
+                        settingsList.currentIndex = index
+                    }
+                }
+            }
+        }
+    }
+
+    // General Settings
+    Text {
+        id: clearClipText;
+
+        x: selectedData.x + 20; y: searcher.height + 20; z: 3;
+
+        text: "Clear clipboard after (seconds)"
+        color: Theme.lightText;
+
+        visible: settingsList.currentIndex == 0;
+
+        SpinBox {
+            x: selectedData.width - 40 - width;
+
+            from: 8; to: 512;
+            stepSize: 1;
+            editable: true;
+            
+            value: settingsBridge.copySeconds;
+            onValueModified: settingsBridge.copySeconds = value;
+        }
+    }
+
+    Text {
+        id: genPassText;
+
+        x: selectedData.x + 20; y: 40 + clearClipText.y; z: 3;
+
+        text: "Generated Password Length"
+        color: Theme.lightText;
+
+        visible: settingsList.currentIndex == 0;
+
+        SpinBox {
+            x: selectedData.width - 40 - width;
+
+            from: 8; to: 256;
+            stepSize: 1;
+            editable: true;
+            
+            value: settingsBridge.genPassLength;
+            onValueModified: settingsBridge.genPassLength = value;
+        }
+    }
+
+    // Synchronisation
+    Text {
+        id: syncText;
+
+        x: selectedData.x + 20; y: searcher.height + 20; z: 3;
+
+        text: "Synchronisation"
+        color: Theme.lightText;
+
+        visible: settingsList.currentIndex == 1;
+
+        Switch {
+            x: selectedData.width - 40 - width;
+
+            checked: settingsBridge.sync;
+            onClicked: settingsBridge.sync = checked;
+        }
+    }
+
+    Text {
+        id: e2eText;
+
+        x: selectedData.x + 20; y: 20 + syncText.y; z: 3; 
+
+        text: "E2E encryption phrase"
+        color: Theme.lightText;
+
+        visible: settingsList.currentIndex == 1;
+    }
+
+    TextField {
+        id: e2EField;
+
+        x: selectedData.x + 20; y: e2eText.y + 30; z: 3; 
+        width: selectedData.width - 95; height: 35;
+        visible: e2eText.visible;
+
+        echoMode: if (e2eEcho.selected) {
+            TextInput.Normal;
+        } else {
+            TextInput.Password;
+        }
+        passwordCharacter: "•";
+        selectByMouse: true;
+        placeholderText: qsTr("End to End Encryption");
+        text: settingsBridge.e2ePass;
+
+        background: Rectangle {
+            radius: 8;
+            width: parent.width + 30;
+            anchors.verticalCenter: parent.verticalCenter;
+            color: Theme.buttonBackground;
+            border.width: 0.5; border.color: Theme.containerBorder;
+        }
+
+        EchoButton {
+            id: e2eEcho;
+            width: 18; height: width;
+            x: parent.width;
+            anchors.verticalCenter: parent.verticalCenter;
+        }
+
+        onTextEdited: settingsBridge.e2ePass = text;
+    }
+
+    Image {
+        id: genE2EButt;
+
+        x: e2EField.x + e2EField.width + 45; y: e2EField.y + e2EField.height / 2; z: 3;
+        width: 18; height: width;
+
+        visible: e2EField.visible;
+
+        source: Icons.key
+        sourceSize.width: width; sourceSize.height: height;
+
+        signal clicked();
+        onClicked: settingsBridge.e2ePass = bridge.GeneratePassword();
+
+        layer.enabled: true;
+        layer.effect: MultiEffect {
+            colorization: 1.0;
+            brightness: 1.0;
+            colorizationColor: Theme.lightText;
+        }
+
+        MouseArea {
+            anchors.fill: parent;
+            hoverEnabled: true;
+
+            onClicked: parent.clicked();
+        }
+    }
+
+    // Merging
     Rectangle {
         id: syncBox
+
+        z: 100;
 
         width: root.width; height: root.height;
         color: root.color;

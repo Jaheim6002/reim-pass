@@ -1,6 +1,8 @@
 #include "headers/manager.hpp"
 #include <sodium/utils.h>
+#include <string>
 #include <sys/wait.h>
+#include <unistd.h>
 
 
 int MainProgram::run() {
@@ -17,7 +19,11 @@ void MainProgram::insertData() {
 
     std::string site = inputRequired(3, "Site");
     std::string login = inputRequired(4, "Login");
-    std::string password = inputRequired(5, "Password", false);
+    std::string password = input(5, "Password", false);
+
+    if (password == "") {
+        password = generatePass(AppContext::Get().genPassLenght);
+    }
 
     password = encryptPassword(password, passphrase);
 
@@ -117,7 +123,7 @@ void MainProgram::selectData() {
         }
         if (copy) {
             if (copyToClipboard(plain, copySec)) {
-                mvprintw(6, 4, "Copied to clipboard (cleared after %d s)", copySec);
+                mvprintw(show ? 6 : 5, 4, "Copied to clipboard (cleared after %d s)", copySec);
             } else {
                 mvprintw(6, 4, "Couldn't find clipboard");
             }
@@ -244,20 +250,43 @@ void MainProgram::generatePassword() {
 
     mvprintw(3, 4, "Password generated:");
     if (show) {
-            mvprintw(5, 4, "Password: %s", password.c_str());
-        }
-        if (copy) {
-            if (copyToClipboard(password, copySec)) {
-                mvprintw(5, 4, "Copied to clipboard (cleared after %d s)", copySec);
-            } else {
-                mvprintw(5, 4, "Couldn't find clipboard");
-            }
+        mvprintw(5, 4, "Password: %s", password.c_str());
     }
-    mvprintw(6, 4, "Press any key to continue.");
+    if (copy) {
+        if (copyToClipboard(password, copySec)) {
+            mvprintw(show ? 6 : 5, 4, "Copied to clipboard (cleared after %d s)", copySec);
+        } else {
+            mvprintw(show ? 6 : 5, 4, "Couldn't find clipboard");
+        }
+    }
+    mvprintw(7, 4, "Press any key to continue.");
 
     getch();
 
     sodium_memzero(password.data(), password.size());
+}
+
+void MainProgram::synchronise() {
+    clear();
+    mvprintw(1, 2, "--=/ REIM-PASS \\=--");
+
+    if (!AppContext::Get().sync) {
+        mvprintw(3, 4, "Synchronisation is turned off");
+
+        mvprintw(5, 4, "If you turned it on during this session, restart Reim Pass");
+        mvprintw(6, 4, "The program needs to restart for this option");
+        mvprintw(8, 4, "Press any key to continue.");
+
+        getch();
+        return;
+    }
+
+    AppContext::Get().replicate();
+    mvprintw(3, 4, "Synchronisation completed!");
+
+    mvprintw(7, 4, "Press any key to continue.");
+
+    getch();
 }
 
 void MainProgram::printBrowseMenu() {
@@ -287,11 +316,63 @@ void MainProgram::printBrowseMenu() {
     }
 }
 
+void MainProgram::printSettingsMenu() {
+    std::vector<std::string> browseMenu {};
+    int selected = 0;
+
+
+    while (true) {
+        browseMenu = {
+            std::string("Synchronisation: ") + (AppContext::Get().syncTemp ? "On" : "Off"),
+            std::string("Sync E2E Encryption: ") + (AppContext::Get().e2ePass),
+            std::string("Copy to clipboard: ") + (AppContext::Get().copyPassword ? "On" : "Off"),
+            std::string("Copy without showing: ") + (AppContext::Get().showPassword ? "Off" : "On"),
+            std::string("Clear clipboard after: ") + std::to_string(AppContext::Get().copySeconds) + ("s"),
+            std::string("Generated passwords length: ") + std::to_string(AppContext::Get().genPassLenght),
+            "> Back"
+        };
+
+        clear();
+        printMenu(browseMenu, selected);
+
+        switch (selected) {
+            case 0:
+                AppContext::Get().syncTemp = !AppContext::Get().syncTemp;
+                break;
+            case 1:
+                clear();
+                AppContext::Get().e2ePass = inputRequired(3, "Sync E2E Encryption: ");
+                getch();
+                break;
+            case 2:
+                AppContext::Get().copyPassword = !AppContext::Get().copyPassword;
+                break;
+            case 3:
+                AppContext::Get().showPassword = !AppContext::Get().showPassword;
+                break;
+            case 4:
+                clear();
+                AppContext::Get().copySeconds = std::stoi(inputRequired(3, "Clear clipboard after: "));
+                getch();
+                break;
+            case 5:
+                clear();
+                AppContext::Get().genPassLenght = std::stoi(inputRequired(3, "Generated passwords length: "));
+                getch();
+                break;
+            case 6:
+                return;
+        }
+    }
+}
+
 void MainProgram::printMainMenu() {
     std::vector<std::string> mainMenu = {
         "> Add login data",
         "> Browse login data",
         "> Generate secure password",
+        "> Settings",
+        "> Synchronise",
         "> Close"
     };
 
@@ -312,6 +393,12 @@ void MainProgram::printMainMenu() {
                 generatePassword();
                 break;
             case 3:
+                printSettingsMenu();
+                break;
+            case 4:
+                synchronise();
+                break;
+            case 5:
                 return;
         }
     }

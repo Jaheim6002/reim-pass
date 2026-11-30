@@ -73,8 +73,27 @@ bool Config::loadConfig(fs::path *directory, bool *sync, std::string *e2ePass, b
       return false;
     }
     *directory = homeDir() / dir;
-    return true;
+   return true;
   } catch (const json::exception &) {
     return false;
   }
+}
+bool Config::saveConfig(fs::path directory, bool sync, std::string e2ePass, bool copyPassword, int copySeconds, bool showPassword, int genPassLenght) {
+  fs::path configPath = configDir() / "config.json";
+  
+  json config = {{"data_directory", directory},
+                 {"synchronisation", sync},
+                 {"sync_e2e_encryption", e2ePass},
+                 {"copy_password", copyPassword},
+                 {"clear_clipboard", copySeconds},
+                 {"show_password", showPassword},
+                 {"gen_password_length", genPassLenght}
+                };
+
+  std::ofstream file(configPath);
+  if (!file.is_open()) {
+    return false;
+  }
+  file << config.dump(4) << '\n';
+  return file.good();
 }

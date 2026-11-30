@@ -22,6 +22,8 @@ private:
     void updateData();
     void deleteData();
     void generatePassword();
+    void synchronise();
     void printBrowseMenu();
+    void printSettingsMenu();
     void printMainMenu();
 };

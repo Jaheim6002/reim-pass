@@ -11,6 +11,8 @@ void AppContext::initApp () {
         &genPassLenght
     );
 
+    syncTemp = sync;
+
     if (sync) {
         Merging merg;
         merg.Sync(directory, e2ePass);
@@ -33,5 +35,6 @@ void AppContext::saveAQuit () {
     if (sync) {
         merg.Sync(directory, e2ePass);
     }
+    conf.saveConfig(directory, syncTemp, e2ePass, copyPassword, copySeconds, showPassword, genPassLenght);
     sodium_memzero(passphrase.data(), passphrase.size());
 }

@@ -16,6 +16,7 @@ public:
 
     fs::path directory = conf.homeDir() / ".local" / "share" / "reim-pass";
     bool sync;
+    bool syncTemp;
     std::string e2ePass = "";
     bool copyPassword;
     int copySeconds;

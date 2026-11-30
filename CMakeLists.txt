@@ -93,6 +93,7 @@ if(REIM_BUILD_GUI)
             qml/themes/Theme.qml
             qml/assets/Icons.qml
         RESOURCES
+            assets/icons/icon.svg
             assets/icons/logo.svg
             assets/icons/streamline/key.svg
             assets/icons/streamline/cog.svg
@@ -112,6 +113,8 @@ if(REIM_BUILD_GUI)
             src/gui/qml/browseData.cpp
             src/gui/qml/synchronising.hpp
             src/gui/qml/synchronising.cpp
+            src/gui/qml/settings.hpp
+            src/gui/qml/settings.cpp
     )
 
     target_include_directories(reim-pass-gui PRIVATE

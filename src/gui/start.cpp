@@ -1,14 +1,17 @@
-#include "headers/common.hpp"
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QUrl>
 #include <QDebug>
 #include <qnamespace.h>
 #include <qqmlapplicationengine.h>
 
+#include "headers/common.hpp"
+
 int main (int argc, char* argv[]) {
     qputenv("LC_ALL", "C.UTF-8");
     QGuiApplication app(argc, argv);
+    app.setWindowIcon(QIcon(":/qt/qml/ReimPass/assets/icons/icon.svg"));
     QQmlApplicationEngine engine;
 
     AppContext::Get().initApp();
