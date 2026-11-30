@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <ncurses.h>
+#include <sys/wait.h>
 #include <vector>
 #include <sqlite3.h>
 #include <sodium.h>
@@ -16,77 +17,7 @@
 namespace fs = std::filesystem;
 
 class Common {
-    protected:
-
-        // Terminal UI
-
-        int printMenu (std::vector<std::string> menu, int& selected) {
-            int n = menu.size();
-
-            while (true) {
-                clear();
-                mvprintw(1, 2, "--=/ REIM-PASS \\=--");
-
-                for (int i = 0; i < n; i++) {
-                    if (i == selected) {
-                        attron(A_REVERSE);
-                    }
-
-                    mvprintw(3 + i, 4, "%s", menu[i].c_str());
-
-                    if (i == selected) {
-                        attroff(A_REVERSE);
-                    }
-                }
-
-                refresh();
-
-                int key = getch();
-
-                if (key == KEY_UP) {
-                    selected = (selected - 1 + n) % n;
-                } else if (key == KEY_DOWN) {
-                    selected = (selected + 1) % n;
-                } else if (key == '\n' || key == KEY_ENTER) {
-                    break;
-                }
-            }
-            return selected;
-        }
-        std::string input (int row, const char* label, bool doEcho = true) {
-            char buffer[256];
-
-            mvprintw(row, 4, "%s: ", label);
-            refresh();
-            curs_set(1);
-
-            if (doEcho) {
-                echo();
-            }
-
-            getnstr(buffer, sizeof(buffer) - 1);
-
-            noecho();
-            curs_set(0);
-
-            return std::string(buffer);
-        }
-
-        std::string inputRequired (int row, const char* label, bool doEcho = true) {
-            while (true) {
-                move(row, 0);
-                clrtoeol();
-                std::string value = input(row, label, doEcho);
-
-                if (!value.empty()) {
-                    move(7, 0);
-                    clrtoeol();
-                    return value;
-                }
-
-                mvprintw(7, 4, "This field cannot be empty.");
-            }
-        }
+    public:
 
         //Encryption
 
@@ -170,8 +101,8 @@ class Common {
 
             sqlite3_stmt* stmt = nullptr;
             if (sqlite3_prepare_v2(data, insertQuery, -1, &stmt, nullptr) != SQLITE_OK) {
-                mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
+                //getch();
                 return false;
             }
 
@@ -184,8 +115,8 @@ class Common {
 
             bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
             if (!ok) {
-                mvprintw(7, 4, "Insert Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "Insert Error: %s", sqlite3_errmsg(data));
+                //getch();
             }
 
             sqlite3_finalize(stmt);
@@ -203,8 +134,8 @@ class Common {
 
             sqlite3_stmt* stmt = nullptr;
             if (sqlite3_prepare_v2(data, updateQuery, -1, &stmt, nullptr) != SQLITE_OK) {
-                mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
+                //getch();
                 return false;
             }
 
@@ -215,8 +146,8 @@ class Common {
 
             bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
             if (!ok) {
-                mvprintw(7, 4, "Update Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "Update Error: %s", sqlite3_errmsg(data));
+                //getch();
             }
 
             sqlite3_finalize(stmt);
@@ -235,8 +166,8 @@ class Common {
 
             sqlite3_stmt* stmt = nullptr;
             if (sqlite3_prepare_v2(data, deleteQuery, -1, &stmt, nullptr) != SQLITE_OK) {
-                mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
+                //getch();
                 return false;
             }
 
@@ -244,8 +175,8 @@ class Common {
 
             bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
             if (!ok) {
-                mvprintw(7, 4, "Update Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "Update Error: %s", sqlite3_errmsg(data));
+                //getch();
             }
 
             sqlite3_finalize(stmt);
@@ -260,8 +191,8 @@ class Common {
 
             sqlite3_stmt* stmt = nullptr;
             if (sqlite3_prepare_v2(data, selectPasswordQuery, -1, &stmt, nullptr) != SQLITE_OK) {
-                mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
-                getch();
+                //mvprintw(7, 4, "SQL Error: %s", sqlite3_errmsg(data));
+                //getch();
                 return std::nullopt;
             }
 
@@ -508,5 +439,146 @@ class Common {
             if (!f) {
                 throw std::runtime_error("Can't write " + path.string());
             }
+        }
+
+        // Clipboard
+
+        bool inPath(const std::string& programName) {
+            const char* pathEnv = std::getenv("PATH");
+            if (!pathEnv) {
+                return false;
+            }
+
+            std::string pathList = pathEnv;
+            size_t segmentStart = 0;
+
+            while (segmentStart <= pathList.size()) {
+                size_t segmentEnd = pathList.find(':', segmentStart);
+                if (segmentEnd == std::string::npos) {
+                    segmentEnd = pathList.size();
+                }
+
+                std::string candidatePath = pathList.substr(segmentStart, segmentEnd - segmentStart) + "/" + programName;
+
+                if (access(candidatePath.c_str(), X_OK) == 0) {
+                    return true;
+                }
+                segmentStart = segmentEnd + 1;
+            }
+            return false;
+        }
+
+        std::optional<std::vector<std::string>> detectClipboard() {
+            #ifdef __APPLE__
+            return std::vector<std::string>{"pbcopy"};
+            #else
+                if (std::getenv("WAYLAND_DISPLAY") && inPath("wl-copy"))
+                    return std::vector<std::string>{"wl-copy"};
+                if (std::getenv("DISPLAY")) {
+                    if (inPath("xclip"))
+                        return std::vector<std::string>{"xclip", "-selection", "clipboard", "-in"};
+                    if (inPath("xsel"))
+                        return std::vector<std::string>{"xsel", "--clipboard", "--input"};
+                }
+                return std::nullopt;
+            #endif
+        }
+
+        bool runWithInput(const std::vector<std::string>& tool, const std::string& input) {
+            int fd[2];
+            if (pipe(fd) != 0) return false;
+
+            pid_t pid = fork();
+            if (pid < 0) { close(fd[0]); close(fd[1]); return false; }
+            if (pid == 0) {
+                dup2(fd[0], STDIN_FILENO);
+                close(fd[0]); close(fd[1]);
+                int null = open("/dev/null", O_WRONLY);
+                dup2(null, STDOUT_FILENO);
+                dup2(null, STDERR_FILENO);
+
+                std::vector<char*> argv;
+                for (auto& a : tool) argv.push_back(const_cast<char*>(a.c_str()));
+                argv.push_back(nullptr);
+                execvp(argv[0], argv.data());
+                _exit(127);
+            }
+
+            close(fd[0]);
+            signal(SIGPIPE, SIG_IGN);
+            size_t off = 0;
+            while (off < input.size()) {
+                ssize_t n = write(fd[1], input.data() + off, input.size() - off);
+                if (n <= 0) break;
+                off += n;
+            }
+            close(fd[1]);
+
+            int status = 0;
+            waitpid(pid, &status, 0);
+            return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+        }
+
+        bool copyToClipboard(const std::string& password, int seconds) {
+            auto tool = detectClipboard();
+            if (!tool) {
+                return false;
+            }
+            if (!runWithInput(*tool, password)) {
+                return false;
+            }
+            std::vector<std::string> clearCmd = *tool;
+            if (clearCmd[0] == "wl-copy") {
+                clearCmd = {"wl-copy", "--clear"};
+            }
+
+            pid_t pid = fork();
+            if (pid < 0) {
+                return true;
+            }
+            if (pid == 0) {
+                if (fork() != 0) {
+                    _exit(0);
+                }
+                setsid();
+                sodium_memzero(const_cast<char*>(password.data()), password.size());
+                sleep(seconds);
+                runWithInput(clearCmd, "");
+                runWithInput(*tool, "");
+                _exit(0);
+            }
+            waitpid(pid, nullptr, 0);
+            return true;
+        }
+
+        // Others
+
+        std::string generatePass (int genPassLenght) {
+            // Visually ambiguous characters (l, I, 1, O, 0) are left out on purpose
+            const std::string lower   = "abcdefghijkmnopqrstuvwxyz";
+            const std::string upper   = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+            const std::string digits  = "23456789";
+            const std::string symbols = "!@#$%^&*-_=+?";
+            const std::string all     = lower + upper + digits + symbols;
+
+            std::string password; 
+
+            // Guarantee at least one character from every group
+            password += lower[randombytes_uniform(lower.size())];
+            password += upper[randombytes_uniform(upper.size())];
+            password += digits[randombytes_uniform(digits.size())];
+            password += symbols[randombytes_uniform(symbols.size())];
+
+            while ((int)password.size() < genPassLenght) {
+                password += all[randombytes_uniform(all.size())];
+            }
+
+            // Fisher-Yates shuffle, so the guaranteed characters are not always at the start
+            for (int i = genPassLenght - 1; i > 0; i--) {
+                int j = randombytes_uniform(i + 1);
+                std::swap(password[i], password[j]);
+            }
+
+            return password;
         }
 };

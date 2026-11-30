@@ -1,20 +1,29 @@
 #include "headers/manager.hpp"
 #include <sodium/utils.h>
+#include <string>
 #include <sys/wait.h>
-#include <cstdlib>
+#include <unistd.h>
 
-int MainProgram::run(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show, int genPassLenght) {
-    printMainMenu(data, passphrase, copy, copySec, show, genPassLenght);
+
+int MainProgram::run() {
+    printMainMenu();
     return 0;
 }
 
-void MainProgram::insertData(sqlite3* data, const std::string& passphrase) {
+void MainProgram::insertData() {
     clear();
     mvprintw(1, 2, "--=/ REIM-PASS \\=--");
 
+    sqlite3* data = AppContext::Get().data;
+    const std::string& passphrase = AppContext::Get().passphrase;
+
     std::string site = inputRequired(3, "Site");
     std::string login = inputRequired(4, "Login");
-    std::string password = inputRequired(5, "Password", false);
+    std::string password = input(5, "Password", false);
+
+    if (password == "") {
+        password = generatePass(AppContext::Get().genPassLenght);
+    }
 
     password = encryptPassword(password, passphrase);
 
@@ -29,8 +38,10 @@ void MainProgram::insertData(sqlite3* data, const std::string& passphrase) {
     getch();
 }
 
-std::vector<MainProgram::LoginRow> MainProgram::fetchRows(sqlite3* db, const std::string& filter) {
+std::vector<MainProgram::LoginRow> MainProgram::fetchRows(const std::string& filter) {
     std::vector<LoginRow> rows;
+
+    sqlite3* data = AppContext::Get().data;
 
     const char* selectQuery =
         "SELECT id, site, login, password, last FROM login_data "
@@ -39,7 +50,7 @@ std::vector<MainProgram::LoginRow> MainProgram::fetchRows(sqlite3* db, const std
         "ORDER BY site DESC, last ASC;";
 
     sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(db, selectQuery, -1, &stmt, nullptr) != SQLITE_OK) {
+    if (sqlite3_prepare_v2(data, selectQuery, -1, &stmt, nullptr) != SQLITE_OK) {
         return rows;
     }
 
@@ -65,12 +76,12 @@ std::vector<MainProgram::LoginRow> MainProgram::fetchRows(sqlite3* db, const std
     return rows;
 }
 
-std::optional<MainProgram::LoginRow> MainProgram::pickRow(sqlite3* data) {
+std::optional<MainProgram::LoginRow> MainProgram::pickRow() {
     clear();
     mvprintw(1, 2, "--=/ REIM-PASS \\=--");
     std::string filter = input(3, "Search (empty = all)");
 
-    std::vector<LoginRow> rows = fetchRows(data, filter);
+    std::vector<LoginRow> rows = fetchRows(filter);
 
     std::vector<std::string> menu;
     for (const auto& r : rows) {
@@ -88,12 +99,17 @@ std::optional<MainProgram::LoginRow> MainProgram::pickRow(sqlite3* data) {
     return std::move(rows[sel]);
 }
 
-void MainProgram::selectData(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show) {
-    auto picked = pickRow(data);
+void MainProgram::selectData() {
+    auto picked = pickRow();
     if (!picked) {
         return;
     }
     const LoginRow& row = *picked;
+
+    const std::string& passphrase = AppContext::Get().passphrase;
+    bool copy = AppContext::Get().copyPassword;
+    int copySec = AppContext::Get().copySeconds;
+    bool show = AppContext::Get().showPassword;
 
     std::string plain;
     clear();
@@ -107,7 +123,7 @@ void MainProgram::selectData(sqlite3* data, const std::string& passphrase, bool 
         }
         if (copy) {
             if (copyToClipboard(plain, copySec)) {
-                mvprintw(6, 4, "Copied to clipboard (cleared after %d s)", copySec);
+                mvprintw(show ? 6 : 5, 4, "Copied to clipboard (cleared after %d s)", copySec);
             } else {
                 mvprintw(6, 4, "Couldn't find clipboard");
             }
@@ -124,12 +140,15 @@ void MainProgram::selectData(sqlite3* data, const std::string& passphrase, bool 
     sodium_memzero(plain.data(), plain.size());
 }
 
-void MainProgram::updateData(sqlite3* data, const std::string& passphrase) {
-    auto picked = pickRow(data);
+void MainProgram::updateData() {
+    auto picked = pickRow();
     if (!picked) {
         return;
     }
     const LoginRow& row = *picked;
+
+    sqlite3* data = AppContext::Get().data;
+    const std::string& passphrase = AppContext::Get().passphrase;
 
     std::string plain;
     clear();
@@ -173,12 +192,15 @@ void MainProgram::updateData(sqlite3* data, const std::string& passphrase) {
     getch();
 }
 
-void MainProgram::deleteData(sqlite3* data, const std::string& passphrase) {
-    auto picked = pickRow(data);
+void MainProgram::deleteData() {
+    auto picked = pickRow();
     if (!picked) {
         return;
     }
     const LoginRow& row = *picked;
+
+    sqlite3* data = AppContext::Get().data;
+    const std::string& passphrase = AppContext::Get().passphrase;
 
     std::string plain;
 
@@ -216,54 +238,58 @@ void MainProgram::deleteData(sqlite3* data, const std::string& passphrase) {
     getch();
 }
 
-void MainProgram::generatePassword(bool copy, int copySec, bool show, int genPassLenght) {
-    // Visually ambiguous characters (l, I, 1, O, 0) are left out on purpose
-    const std::string lower   = "abcdefghijkmnopqrstuvwxyz";
-    const std::string upper   = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-    const std::string digits  = "23456789";
-    const std::string symbols = "!@#$%^&*-_=+?";
-    const std::string all     = lower + upper + digits + symbols;
-
-    std::string password;
-
-    // Guarantee at least one character from every group
-    password += lower[randombytes_uniform(lower.size())];
-    password += upper[randombytes_uniform(upper.size())];
-    password += digits[randombytes_uniform(digits.size())];
-    password += symbols[randombytes_uniform(symbols.size())];
-
-    while ((int)password.size() < genPassLenght) {
-        password += all[randombytes_uniform(all.size())];
-    }
-
-    // Fisher-Yates shuffle, so the guaranteed characters are not always at the start
-    for (int i = genPassLenght - 1; i > 0; i--) {
-        int j = randombytes_uniform(i + 1);
-        std::swap(password[i], password[j]);
-    }
+void MainProgram::generatePassword() {
+    std::string password = generatePass(AppContext::Get().genPassLenght);
 
     clear();
     mvprintw(1, 2, "--=/ REIM-PASS \\=--");
 
+    bool copy = AppContext::Get().copyPassword;
+    int copySec = AppContext::Get().copySeconds;
+    bool show = AppContext::Get().showPassword;
+
     mvprintw(3, 4, "Password generated:");
     if (show) {
-            mvprintw(5, 4, "Password: %s", password.c_str());
-        }
-        if (copy) {
-            if (copyToClipboard(password, copySec)) {
-                mvprintw(5, 4, "Copied to clipboard (cleared after %d s)", copySec);
-            } else {
-                mvprintw(5, 4, "Couldn't find clipboard");
-            }
+        mvprintw(5, 4, "Password: %s", password.c_str());
     }
-    mvprintw(6, 4, "Press any key to continue.");
+    if (copy) {
+        if (copyToClipboard(password, copySec)) {
+            mvprintw(show ? 6 : 5, 4, "Copied to clipboard (cleared after %d s)", copySec);
+        } else {
+            mvprintw(show ? 6 : 5, 4, "Couldn't find clipboard");
+        }
+    }
+    mvprintw(7, 4, "Press any key to continue.");
 
     getch();
 
     sodium_memzero(password.data(), password.size());
 }
 
-void MainProgram::printBrowseMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show) {
+void MainProgram::synchronise() {
+    clear();
+    mvprintw(1, 2, "--=/ REIM-PASS \\=--");
+
+    if (!AppContext::Get().sync) {
+        mvprintw(3, 4, "Synchronisation is turned off");
+
+        mvprintw(5, 4, "If you turned it on during this session, restart Reim Pass");
+        mvprintw(6, 4, "The program needs to restart for this option");
+        mvprintw(8, 4, "Press any key to continue.");
+
+        getch();
+        return;
+    }
+
+    AppContext::Get().replicate();
+    mvprintw(3, 4, "Synchronisation completed!");
+
+    mvprintw(7, 4, "Press any key to continue.");
+
+    getch();
+}
+
+void MainProgram::printBrowseMenu() {
     std::vector<std::string> browseMenu = {
         "> Browse login data",
         "> Update login data",
@@ -277,24 +303,76 @@ void MainProgram::printBrowseMenu(sqlite3* data, const std::string& passphrase, 
 
     switch (selected) {
         case 0:
-            selectData(data, passphrase, copy, copySec, show);
+            selectData();
             break;
         case 1:
-            updateData(data, passphrase);
+            updateData();
             break;
         case 2:
-            deleteData(data, passphrase);
+            deleteData();
             break;
         case 3:
             return;
     }
 }
 
-void MainProgram::printMainMenu(sqlite3* data, const std::string& passphrase, bool copy, int copySec, bool show, int genPassLenght) {
+void MainProgram::printSettingsMenu() {
+    std::vector<std::string> browseMenu {};
+    int selected = 0;
+
+
+    while (true) {
+        browseMenu = {
+            std::string("Synchronisation: ") + (AppContext::Get().syncTemp ? "On" : "Off"),
+            std::string("Sync E2E Encryption: ") + (AppContext::Get().e2ePass),
+            std::string("Copy to clipboard: ") + (AppContext::Get().copyPassword ? "On" : "Off"),
+            std::string("Copy without showing: ") + (AppContext::Get().showPassword ? "Off" : "On"),
+            std::string("Clear clipboard after: ") + std::to_string(AppContext::Get().copySeconds) + ("s"),
+            std::string("Generated passwords length: ") + std::to_string(AppContext::Get().genPassLenght),
+            "> Back"
+        };
+
+        clear();
+        printMenu(browseMenu, selected);
+
+        switch (selected) {
+            case 0:
+                AppContext::Get().syncTemp = !AppContext::Get().syncTemp;
+                break;
+            case 1:
+                clear();
+                AppContext::Get().e2ePass = inputRequired(3, "Sync E2E Encryption: ");
+                getch();
+                break;
+            case 2:
+                AppContext::Get().copyPassword = !AppContext::Get().copyPassword;
+                break;
+            case 3:
+                AppContext::Get().showPassword = !AppContext::Get().showPassword;
+                break;
+            case 4:
+                clear();
+                AppContext::Get().copySeconds = std::stoi(inputRequired(3, "Clear clipboard after: "));
+                getch();
+                break;
+            case 5:
+                clear();
+                AppContext::Get().genPassLenght = std::stoi(inputRequired(3, "Generated passwords length: "));
+                getch();
+                break;
+            case 6:
+                return;
+        }
+    }
+}
+
+void MainProgram::printMainMenu() {
     std::vector<std::string> mainMenu = {
         "> Add login data",
         "> Browse login data",
         "> Generate secure password",
+        "> Settings",
+        "> Synchronise",
         "> Close"
     };
 
@@ -306,123 +384,22 @@ void MainProgram::printMainMenu(sqlite3* data, const std::string& passphrase, bo
 
         switch (selected) {
             case 0:
-                insertData(data, passphrase);
+                insertData();
                 break;
             case 1:
-                printBrowseMenu(data, passphrase, copy, copySec, show);
+                printBrowseMenu();
                 break;
             case 2:
-                generatePassword(copy, copySec, show, genPassLenght);
+                generatePassword();
                 break;
             case 3:
+                printSettingsMenu();
+                break;
+            case 4:
+                synchronise();
+                break;
+            case 5:
                 return;
         }
     }
-}
-bool MainProgram::inPath(const std::string& programName) {
-    const char* pathEnv = std::getenv("PATH");
-    if (!pathEnv) {
-        return false;
-    }
-
-    std::string pathList = pathEnv;
-    size_t segmentStart = 0;
-
-    while (segmentStart <= pathList.size()) {
-        size_t segmentEnd = pathList.find(':', segmentStart);
-        if (segmentEnd == std::string::npos) {
-            segmentEnd = pathList.size();
-        }
-
-        std::string candidatePath = pathList.substr(segmentStart, segmentEnd - segmentStart) + "/" + programName;
-
-        if (access(candidatePath.c_str(), X_OK) == 0) {
-            return true;
-        }
-        segmentStart = segmentEnd + 1;
-    }
-    return false;
-}
-
-std::optional<std::vector<std::string>> MainProgram::detectClipboard() {
-    #ifdef __APPLE__
-    return std::vector<std::string>{"pbcopy"};
-    #else
-        if (std::getenv("WAYLAND_DISPLAY") && inPath("wl-copy"))
-            return std::vector<std::string>{"wl-copy"};
-        if (std::getenv("DISPLAY")) {
-            if (inPath("xclip"))
-                return std::vector<std::string>{"xclip", "-selection", "clipboard", "-in"};
-            if (inPath("xsel"))
-                return std::vector<std::string>{"xsel", "--clipboard", "--input"};
-        }
-        return std::nullopt;
-    #endif
-}
-
-bool MainProgram::runWithInput(const std::vector<std::string>& tool, const std::string& input) {
-    int fd[2];
-    if (pipe(fd) != 0) return false;
-
-    pid_t pid = fork();
-    if (pid < 0) { close(fd[0]); close(fd[1]); return false; }
-    if (pid == 0) {
-        dup2(fd[0], STDIN_FILENO);
-        close(fd[0]); close(fd[1]);
-        int null = open("/dev/null", O_WRONLY);
-        dup2(null, STDOUT_FILENO);
-        dup2(null, STDERR_FILENO);
-
-        std::vector<char*> argv;
-        for (auto& a : tool) argv.push_back(const_cast<char*>(a.c_str()));
-        argv.push_back(nullptr);
-        execvp(argv[0], argv.data());
-        _exit(127);
-    }
-
-    close(fd[0]);
-    signal(SIGPIPE, SIG_IGN);
-    size_t off = 0;
-    while (off < input.size()) {
-        ssize_t n = write(fd[1], input.data() + off, input.size() - off);
-        if (n <= 0) break;
-        off += n;
-    }
-    close(fd[1]);
-
-    int status = 0;
-    waitpid(pid, &status, 0);
-    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
-}
-
-bool MainProgram::copyToClipboard(const std::string& password, int seconds) {
-    auto tool = detectClipboard();
-    if (!tool) {
-        return false;
-    }
-    if (!runWithInput(*tool, password)) {
-        return false;
-    }
-    std::vector<std::string> clearCmd = *tool;
-    if (clearCmd[0] == "wl-copy") {
-        clearCmd = {"wl-copy", "--clear"};
-    }
-
-    pid_t pid = fork();
-    if (pid < 0) {
-        return true;
-    }
-    if (pid == 0) {
-        if (fork() != 0) {
-            _exit(0);
-        }
-        setsid();
-        sodium_memzero(const_cast<char*>(password.data()), password.size());
-        sleep(seconds);
-        runWithInput(clearCmd, "");
-        runWithInput(*tool, "");
-        _exit(0);
-    }
-    waitpid(pid, nullptr, 0);
-    return true;
 }

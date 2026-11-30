@@ -2,7 +2,7 @@
 #include <pwd.h>
 #include <unistd.h>
 
-class StartProgram : Common {
+class StartProgram : TuiCommon {
     public:
 
         int run() {
@@ -18,59 +18,19 @@ class StartProgram : Common {
                 getch();
                 return 1;
             }
+            
+            AppContext::Get().initApp();
+            fs::path directory = AppContext::Get().directory;
 
-            Config conf;
-            Merging merg;
-            MainProgram mp;
-
-            fs::path directory = conf.homeDir() / ".local" / "share" / "reim-pass";
-            bool sync;
-            std::string e2ePass = "";
-            bool copyPassword;
-            int copySeconds;
-            bool showPassword;
-            int genPassLenght;
-            conf.loadConfig(&directory, &sync, &e2ePass, &copyPassword, &copySeconds, &showPassword, &genPassLenght);
-            directory = fs::absolute(directory);
             fs::path dbPath = directory / "logindata.db";
+            AppContext::Get().firstRun = !fs::exists(dbPath);
 
-            bool firstRun = !fs::exists(dbPath);
-
-            std::error_code ec;
-            fs::create_directories(directory, ec);
-            if (sync) {
-                fs::create_directories(directory / "sync", ec);
-            }
-            if (ec) {
-                clear();
-                mvprintw(1, 2, "Cannot create directory: %s", ec.message().c_str());
-                getch();
-                return 1;
-            }
-            
-            if (sync) {
-                try { merg.Sync(directory, e2ePass); }
-                catch (const std::exception& e) {
-                    clear();
-                    mvprintw(1, 2, "Sync error: %s", e.what());
-                    mvprintw(3, 2, "Press any key.");
-                    getch();
-                }
-            }
-
-            sqlite3* data = nullptr;
-            if (sqlite3_open(dbPath.string().c_str(), &data) != SQLITE_OK) {
-                clear();
-                mvprintw(1, 2, "SQL Error: %s", sqlite3_errmsg(data));
-                getch();
-
-                sqlite3_close(data);
+            if (sqlite3_open(dbPath.string().c_str(), &AppContext::Get().data) != SQLITE_OK) {
+                sqlite3_close(AppContext::Get().data);
                 return 1;
             }
 
-            std::string passphrase;
-            
-            if (firstRun) {
+            if(AppContext::Get().firstRun) {
                 const char* loginDataTable =
                     "CREATE TABLE IF NOT EXISTS login_data ("
                         "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -83,33 +43,29 @@ class StartProgram : Common {
                     ");";
 
                 char* error = nullptr;
-                if (sqlite3_exec(data, loginDataTable, nullptr, nullptr, &error) != SQLITE_OK) {
-                    endwin();
-                    clear();
-                    mvprintw(1, 2, "SQL Error: %s", error);
-                    getch();
+                if (sqlite3_exec(AppContext::Get().data, loginDataTable, nullptr, nullptr, &error) != SQLITE_OK) {
                     sqlite3_free(error);
-                    sqlite3_close(data);
+                    sqlite3_close(AppContext::Get().data);
                     return 1;
                 }
-                passphrase = SignUp(data);
+                AppContext::Get().passphrase = SignUp();
             } else {
-                passphrase = LogIn(data);
+                AppContext::Get().passphrase = LogIn();
             }
+            
 
-            if (passphrase.empty()) {
+            if (AppContext::Get().passphrase.empty()) {
                 endwin();
-                sqlite3_close(data);
+                sqlite3_close(AppContext::Get().data);
                 return 1;
             }
 
-            mp.run(data, passphrase, copyPassword, copySeconds, showPassword, genPassLenght);
-
-            sqlite3_close(data);
-            if (sync) {
-                merg.Sync(directory, e2ePass);
+            MainProgram mp;
+            mp.run();
+            
+            if (AppContext::Get().sync) {
+                AppContext::Get().saveAQuit();
             }
-            sodium_memzero(passphrase.data(), passphrase.size());
             endwin();
             return 0;
         }
@@ -118,7 +74,9 @@ class StartProgram : Common {
     
         static constexpr const char* kVerifierText = "reimpass-verifier";
 
-        std::string SignUp (sqlite3* data) {
+        std::string SignUp () {
+            sqlite3* data = AppContext::Get().data;
+
             std::string passphrase;
             std::string passphrase2;
 
@@ -144,7 +102,9 @@ class StartProgram : Common {
             return passphrase;
         }
 
-        std::string LogIn (sqlite3* data) {
+        std::string LogIn () {
+            sqlite3* data = AppContext::Get().data;
+
             std::optional<std::string> enc = selectPassword(data, kVerifierId);
             if (!enc) {
                 return "";
