@@ -2,6 +2,10 @@
 build/
 .clangd
 .qmlls.ini
+AppDir/
+*.AppImage
+*.dmg
+linuxdeploy*
 
 .directory
 .reim-pass/
