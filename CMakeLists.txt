@@ -71,7 +71,7 @@ if(REIM_BUILD_GUI)
     find_package(Qt6 REQUIRED COMPONENTS Quick)
     qt_standard_project_setup(REQUIRES 6.5)
 
-    qt_add_executable(reim-pass-gui
+    qt_add_executable(reim-pass-gui MACOSX_BUNDLE
         src/gui/start.cpp
     )
 
@@ -129,5 +129,33 @@ if(REIM_BUILD_GUI)
 
     target_compile_options(reim-pass-gui PRIVATE -Wall -Wextra)
 
-    install(TARGETS reim-pass-gui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    set_target_properties(reim-pass-gui PROPERTIES
+        MACOSX_BUNDLE_BUNDLE_NAME "Reim Pass"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.jaheim6002.reimpass"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+        MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+        MACOSX_BUNDLE_ICON_FILE reim-pass.icns
+    )
+
+    if(APPLE)
+        set(ICON_ICNS ${CMAKE_SOURCE_DIR}/packaging/reim-pass.icns)
+        if(EXISTS ${ICON_ICNS})
+            set_source_files_properties(${ICON_ICNS} PROPERTIES
+                MACOSX_PACKAGE_LOCATION Resources)
+            target_sources(reim-pass-gui PRIVATE ${ICON_ICNS})
+        endif()
+    endif()
+
+    install(TARGETS reim-pass-gui
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        BUNDLE  DESTINATION .
+    )
+
+    if(NOT APPLE)
+        install(FILES packaging/reim-pass.desktop
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+        install(FILES assets/icons/icon.svg
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+                RENAME reim-pass.svg)
+    endif()
 endif()

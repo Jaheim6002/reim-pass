@@ -12,6 +12,7 @@ int main (int argc, char* argv[]) {
     qputenv("LC_ALL", "C.UTF-8");
     QGuiApplication app(argc, argv);
     app.setWindowIcon(QIcon(":/qt/qml/ReimPass/assets/icons/icon.svg"));
+    app.setDesktopFileName("reim-pass");
     QQmlApplicationEngine engine;
 
     AppContext::Get().initApp();

@@ -1,0 +1,93 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux-x86_64
+            cmake_args: "-DCMAKE_INSTALL_PREFIX=/usr"
+          - os: macos-15-intel
+            name: macos-x86_64
+            cmake_args: ""
+          - os: macos-14
+            name: macos-arm64
+            cmake_args: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deps (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsodium-dev libsqlite3-dev \
+            nlohmann-json3-dev libncurses-dev pkg-config \
+            libgl1-mesa-dev libxkbcommon-dev libfuse2
+
+      - name: Deps (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libsodium sqlite nlohmann-json ncurses pkg-config
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          cache: true
+
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+          cmake --build build -j4
+
+      - name: AppImage (GUI)
+        if: runner.os == 'Linux'
+        env:
+          QML_SOURCES_PATHS: ${{ github.workspace }}/qml
+          LINUXDEPLOY_OUTPUT_VERSION: ${{ github.ref_name }}
+        run: |
+          DESTDIR=$PWD/AppDir cmake --install build
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy*.AppImage
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          mv Reim_Pass*.AppImage reim-pass-gui-${{ github.ref_name }}-${{ matrix.name }}.AppImage
+
+      - name: DMG (GUI)
+        if: runner.os == 'macOS'
+        run: |
+          macdeployqt build/reim-pass-gui.app -qmldir=qml -dmg
+          mv build/reim-pass-gui.dmg reim-pass-gui-${{ github.ref_name }}-${{ matrix.name }}.dmg
+
+      - name: Tarball (TUI)
+        run: |
+          tar -czf reim-pass-tui-${{ github.ref_name }}-${{ matrix.name }}.tar.gz \
+            -C build reim-pass
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: reim-pass-*
+
+  release:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

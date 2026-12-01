@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reim Pass
+Comment=FOSS Password Manager
+Exec=reim-pass-gui
+Icon=reim-pass
+Categories=Utility;Security;
+Terminal=false
