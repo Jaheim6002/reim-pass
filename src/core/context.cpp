@@ -15,7 +15,7 @@ void AppContext::initApp () {
 
     std::error_code ec;
     if (!fs::exists(directory, ec)) {
-        fs::create_directories(directory.parent_path(), ec);
+        fs::create_directories(directory, ec);
     }
     if (ec) {
         throw;
