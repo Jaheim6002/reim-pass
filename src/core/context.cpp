@@ -13,6 +13,14 @@ void AppContext::initApp () {
 
     syncTemp = sync;
 
+    std::error_code ec;
+    if (!fs::exists(directory, ec)) {
+        fs::create_directories(directory.parent_path(), ec);
+    }
+    if (ec) {
+        throw;
+    }
+
     if (sync) {
         Merging merg;
         merg.Sync(directory, e2ePass);
