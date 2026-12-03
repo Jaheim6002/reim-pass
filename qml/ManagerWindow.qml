@@ -224,7 +224,7 @@ ApplicationWindow {
             horizontalAlignment: Text.AlignRight;
             verticalAlignment: Text.AlignVCenter;
 
-            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | 2.0.0v GUI";
+            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | v2.0.2 GUI";
             color: Theme.grayText;
         }
     }
@@ -419,7 +419,6 @@ ApplicationWindow {
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
-                anchors.horizontalCenter: parent.horizontalCenter;
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
@@ -474,7 +473,6 @@ ApplicationWindow {
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
-                anchors.horizontalCenter: parent.horizontalCenter;
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
@@ -598,7 +596,6 @@ ApplicationWindow {
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
-                anchors.horizontalCenter: parent.horizontalCenter;
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
@@ -624,7 +621,6 @@ ApplicationWindow {
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
-                anchors.horizontalCenter: parent.horizontalCenter;
                 anchors.verticalCenter: parent.verticalCenter;
                 color: Theme.buttonBackground;
                 border.width: 0.5; border.color: Theme.containerBorder;
@@ -1035,7 +1031,7 @@ ApplicationWindow {
     Image {
         id: genE2EButt;
 
-        x: e2EField.x + e2EField.width + 45; y: e2EField.y + e2EField.height / 2; z: 3;
+        x: e2EField.x + e2EField.width + 45; y: e2EField.y + e2EField.height / 4; z: 3;
         width: 18; height: width;
 
         visible: e2EField.visible;

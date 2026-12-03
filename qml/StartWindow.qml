@@ -198,7 +198,7 @@ ApplicationWindow {
         color: Theme.panelBackground;
 
         Text {
-            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | 2.0.0v GUI";
+            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | v2.0.2 GUI";
             color: Theme.lightText;
             leftPadding: 4; y: 4;
             anchors.horizontalCenter: parent.horizontalCenter;
