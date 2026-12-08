@@ -33,6 +33,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         bridge.SelectList();
+        Theme.setTheme(themeBox.currentIndex);
     }
 
     // Sidebar
@@ -721,9 +722,9 @@ ApplicationWindow {
                     return;
                 } else {
                     siteField.visible = false; loginField.visible = false; passwordField.visible = false;
-                    
                     addButton.visible = false;
                     bridge.InsertData(siteField.text, loginField.text, passwordField.text);
+                    siteField.text = ""; loginField.text = ""; passwordField.text = "";
                     bridge.SelectList();
                 }
             }
@@ -780,9 +781,9 @@ ApplicationWindow {
                     return;
                 } else {
                     siteField.visible = false; loginField.visible = false; passwordField.visible = false; 
-                    siteField.text = ""; loginField.text = ""; passwordField.text = ""; 
                     editButton.visible = false;
                     bridge.UpdateData(selectedId, siteField.text, loginField.text, passwordField.text);
+                    siteField.text = ""; loginField.text = ""; passwordField.text = "";
                     bridge.SelectList();
                 }
             }
@@ -882,6 +883,10 @@ ApplicationWindow {
                 }
                 ListElement {
                     index: 1;
+                    name: "Appearance";
+                }
+                ListElement {
+                    index: 2;
                     name: "Synchronisation";
                 }
             }
@@ -963,6 +968,47 @@ ApplicationWindow {
         }
     }
 
+    // Appearance
+    Text {
+        id: themeText;
+
+        x: selectedData.x + 20; y: searcher.height + 20; z: 3;
+
+        text: "Theme"
+        color: Theme.lightText;
+
+        visible: settingsList.currentIndex == 1;
+
+        ComboBox {
+            id: themeBox
+
+            x: selectedData.width - 40 - width;
+
+            model: ["Reim Pass", "Violet"]
+
+            onActivated: {
+                switch (currentIndex) {
+                    case 1:
+                        settingsBridge.theme = "violet";
+                        Theme.setTheme(currentIndex);
+                        break;
+                    default:
+                        settingsBridge.theme = "reim-pass";
+                        Theme.setTheme(currentIndex);
+                        break;
+                }
+            }
+            
+            currentIndex: switch (settingsBridge.theme) {
+                case "violet":
+                    return 1;
+                default:
+                    return 0;
+            }
+        }
+    }
+
+
     // Synchronisation
     Text {
         id: syncText;
@@ -972,7 +1018,7 @@ ApplicationWindow {
         text: "Synchronisation"
         color: Theme.lightText;
 
-        visible: settingsList.currentIndex == 1;
+        visible: settingsList.currentIndex == 2;
 
         Switch {
             x: selectedData.width - 40 - width;
@@ -990,7 +1036,7 @@ ApplicationWindow {
         text: "E2E encryption phrase"
         color: Theme.lightText;
 
-        visible: settingsList.currentIndex == 1;
+        visible: settingsList.currentIndex == 2;
     }
 
     TextField {
@@ -1052,7 +1098,6 @@ ApplicationWindow {
         MouseArea {
             anchors.fill: parent;
             hoverEnabled: true;
-
             onClicked: parent.clicked();
         }
     }

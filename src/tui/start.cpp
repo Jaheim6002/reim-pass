@@ -49,6 +49,12 @@ class StartProgram : TuiCommon {
                     return 1;
                 }
                 AppContext::Get().passphrase = SignUp();
+            } 
+            std::optional<std::string> enc = selectPassword(AppContext::Get().data, kVerifierId);
+            AppContext::Get().firstRun = !enc;
+            
+            if (AppContext::Get().firstRun) {
+                AppContext::Get().passphrase = SignUp();
             } else {
                 AppContext::Get().passphrase = LogIn();
             }

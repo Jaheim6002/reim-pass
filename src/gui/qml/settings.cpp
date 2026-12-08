@@ -41,3 +41,10 @@ void Settings::set_length (int value) {
     qDebug() << "Settings::set_length — Success!";
     lengthChanged();
 }
+
+void Settings::set_theme (QString value) {
+    m_theme = value;
+    AppContext::Get().theme = m_theme.toStdString();
+    qDebug() << "Settings::set_theme — Success!";
+    themeChanged();
+}

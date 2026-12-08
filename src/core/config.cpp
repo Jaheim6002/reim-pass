@@ -35,7 +35,8 @@ bool Config::createDefaultConfig(const fs::path &configPath, const fs::path &def
                  {"copy_password", true},
                  {"clear_clipboard", 20},
                  {"show_password", true},
-                 {"gen_password_length", 15}
+                 {"gen_password_length", 15},
+                 {"theme", "reim-pass"}
                 };
 
   std::ofstream file(configPath);
@@ -46,7 +47,7 @@ bool Config::createDefaultConfig(const fs::path &configPath, const fs::path &def
   return file.good();
 }
 
-bool Config::loadConfig(fs::path *directory, bool *sync, std::string *e2ePass, bool *copyPassword, int *copySeconds, bool *showPassword, int *genPassLenght) {
+bool Config::loadConfig(fs::path *directory, bool *sync, std::string *e2ePass, bool *copyPassword, int *copySeconds, bool *showPassword, int *genPassLenght, std::string* theme) {
   fs::path configPath = configDir() / "config.json";
 
   std::error_code ec;
@@ -69,6 +70,7 @@ bool Config::loadConfig(fs::path *directory, bool *sync, std::string *e2ePass, b
     *copySeconds = config.value("clear_clipboard", 20);
     *showPassword = config.value("show_password", true);
     *genPassLenght = config.value("gen_password_length", 16);
+    *theme = config.value("theme", "reim-pass");
     if (dir.empty()) {
       return false;
     }
@@ -78,7 +80,7 @@ bool Config::loadConfig(fs::path *directory, bool *sync, std::string *e2ePass, b
     return false;
   }
 }
-bool Config::saveConfig(fs::path directory, bool sync, std::string e2ePass, bool copyPassword, int copySeconds, bool showPassword, int genPassLenght) {
+bool Config::saveConfig(fs::path directory, bool sync, std::string e2ePass, bool copyPassword, int copySeconds, bool showPassword, int genPassLenght, std::string theme) {
   fs::path configPath = configDir() / "config.json";
   
   json config = {{"data_directory", directory},
@@ -87,7 +89,8 @@ bool Config::saveConfig(fs::path directory, bool sync, std::string e2ePass, bool
                  {"copy_password", copyPassword},
                  {"clear_clipboard", copySeconds},
                  {"show_password", showPassword},
-                 {"gen_password_length", genPassLenght}
+                 {"gen_password_length", genPassLenght},
+                 {"theme", theme}
                 };
 
   std::ofstream file(configPath);

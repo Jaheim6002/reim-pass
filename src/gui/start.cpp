@@ -46,6 +46,11 @@ int main (int argc, char* argv[]) {
         }
     }
 
+    Common comm;
+
+    std::optional<std::string> enc = comm.selectPassword(AppContext::Get().data, comm.kVerifierId);
+    AppContext::Get().firstRun = !enc;
+
     QObject::connect(
         &engine,
         &QQmlApplicationEngine::objectCreationFailed,

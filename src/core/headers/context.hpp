@@ -22,6 +22,7 @@ public:
     int copySeconds;
     bool showPassword;
     int genPassLenght;
+    std::string theme;
 
     // Everything else (idfk how to cathegorise)
     std::string passphrase;
