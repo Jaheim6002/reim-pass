@@ -21,6 +21,32 @@ ApplicationWindow {
         id: bridge;
     }
 
+    Settings {
+        id: settingsBridge;
+    }
+
+    Component.onCompleted: {
+        let currentTheme;
+         switch (settingsBridge.theme) {
+            case "black-pass":
+                currentTheme = 1;
+                break;
+            case "white-pass":
+                currentTheme = 2;
+                break;
+            case "violet":
+                currentTheme = 3;
+                break;
+            case "navy":
+                currentTheme = 4;
+                break;
+            default:
+                currentTheme = 0;
+                break;
+        }
+        Theme.setTheme(currentTheme);
+    }
+
     Component {
         id: managerComponent;
         ManagerWindow { }
@@ -198,7 +224,7 @@ ApplicationWindow {
         color: Theme.panelBackground;
 
         Text {
-            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | v2.0.2 GUI";
+            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | v2.1.1 GUI";
             color: Theme.lightText;
             leftPadding: 4; y: 4;
             anchors.horizontalCenter: parent.horizontalCenter;

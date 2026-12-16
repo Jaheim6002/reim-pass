@@ -41,7 +41,7 @@ In this password manager you can:
 
 **Nobody can access your passwords without the passphrase.**
 
-Everything is written in C++.
+Core and TUI is written in C++, GUI in QML combined with C++ classes.
 
 ## Setting Up
 

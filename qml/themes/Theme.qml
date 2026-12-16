@@ -23,6 +23,46 @@ QtObject {
     function setTheme (t) {
         switch (t) {
             case 1:
+                defBackground = '#101010';
+                defHoveredBackground = '#161616';
+                defSelectedBackground = '#1d1d1d';
+                buttonBackground = '#1a1a1a';
+                panelBackground = '#222222';
+                panel2Background = '#181818';
+                panelHoveredBackground = '#2a2a2a';
+                panelSelectedBackground = '#393939';
+
+                lightText = "#fdc9d4";
+                selectedText = '#f8a6b8';
+                grayText = "#a53048";
+                headerText = "#e2214a";
+
+                containerBorder = "#882036";
+                selectedBorder = "#e2214a";
+
+                break;
+
+            case 2:
+                defBackground = '#f4e0e5';
+                defHoveredBackground = '#f0d3db';
+                defSelectedBackground = '#eec4d1';
+                buttonBackground = '#f1c7cf';
+                panelBackground = '#f4afbe';
+                panel2Background = '#f6c8d1';
+                panelHoveredBackground = '#f29caf';
+                panelSelectedBackground = '#ee7790';
+
+                lightText = "#38000c";
+                selectedText = '#5d0317';
+                grayText = "#a53048";
+                headerText = "#e2214a";
+
+                containerBorder = "#882036";
+                selectedBorder = "#e2214a";
+
+                break;
+
+            case 3:
                 defBackground = '#161119';
                 defHoveredBackground = '#1f1824';
                 defSelectedBackground = '#281d2f';
@@ -39,6 +79,27 @@ QtObject {
 
                 containerBorder = '#5e3b6d';
                 selectedBorder = '#9453b0';
+
+                break;
+
+
+            case 4:
+                defBackground = '#111218';
+                defHoveredBackground = '#181a23';
+                defSelectedBackground = '#1d1f2d';
+                buttonBackground = '#1a1b2a';
+                panelBackground = '#20213a';
+                panel2Background = '#161728';
+                panelHoveredBackground = '#272847';
+                panelSelectedBackground = '#353661';
+
+                lightText = '#d4d5e9';
+                selectedText = '#b9bbdd';
+                grayText = '#4f5182';
+                headerText = "#5559a9";
+
+                containerBorder = '#3c3e69';
+                selectedBorder = '#5559a9';
 
                 break;
 

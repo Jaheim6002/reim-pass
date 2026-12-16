@@ -58,7 +58,7 @@ ApplicationWindow {
             layer.enabled: true;
             layer.effect: MultiEffect {
                 colorization: 1.0;
-                colorizationColor: '#f13d64';
+                colorizationColor: Theme.headerText;
             }
         }
 
@@ -70,7 +70,7 @@ ApplicationWindow {
             font.pointSize: 24; font.bold: true;
 
             text: "Reim Pass";
-            color: "white";
+            color: Theme.lightText;
         }
 
         Column {
@@ -225,7 +225,7 @@ ApplicationWindow {
             horizontalAlignment: Text.AlignRight;
             verticalAlignment: Text.AlignVCenter;
 
-            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | v2.0.2 GUI";
+            text: "Reim Pass FOSS Password Manager | Made by Jaheim6002 | v2.1.1 GUI";
             color: Theme.grayText;
         }
     }
@@ -415,7 +415,8 @@ ApplicationWindow {
                 true;
             }
 
-            text: "Empty"
+            text: "Empty";
+            color: Theme.lightText;
 
             background: Rectangle {
                 radius: 8;
@@ -469,7 +470,8 @@ ApplicationWindow {
                 true;
             }
 
-            text: "Empty"
+            text: "Empty";
+            color: Theme.lightText;
 
             background: Rectangle {
                 radius: 8;
@@ -528,8 +530,9 @@ ApplicationWindow {
             text: if (areaEcho.selected) {
                 value;
             } else {
-                "••••••••••••••••"
+                "••••••••••••••••";
             }
+            color: Theme.lightText;
 
             background: Rectangle {
                 radius: 8;
@@ -555,7 +558,7 @@ ApplicationWindow {
 
             visible: passwordText.visible;
 
-            source: Icons.copy
+            source: Icons.copy;
             sourceSize.width: width; sourceSize.height: height;
 
             signal clicked();
@@ -594,6 +597,8 @@ ApplicationWindow {
                 loginField.activeFocus = true;
             }
 
+            color: Theme.lightText;
+
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
@@ -619,6 +624,8 @@ ApplicationWindow {
                 passwordField.activeFocus = true;
             }
 
+            color: Theme.lightText;
+
             background: Rectangle {
                 radius: 8;
                 width: parent.width;
@@ -643,6 +650,7 @@ ApplicationWindow {
             passwordCharacter: "•";
             selectByMouse: true;
             placeholderText: qsTr("Password");
+            color: Theme.lightText;
 
             Keys.onReturnPressed: {
                 passwordField.activeFocus = false;
@@ -984,12 +992,24 @@ ApplicationWindow {
 
             x: selectedData.width - 40 - width;
 
-            model: ["Reim Pass", "Violet"]
+            model: ["Reim Pass", "Black Pass", "White Pass", "Violet", "Navy"]
 
             onActivated: {
                 switch (currentIndex) {
                     case 1:
+                        settingsBridge.theme = "black-pass";
+                        Theme.setTheme(currentIndex);
+                        break;
+                    case 2:
+                        settingsBridge.theme = "white-pass";
+                        Theme.setTheme(currentIndex);
+                        break;
+                    case 3:
                         settingsBridge.theme = "violet";
+                        Theme.setTheme(currentIndex);
+                        break;
+                    case 4:
+                        settingsBridge.theme = "navy";
                         Theme.setTheme(currentIndex);
                         break;
                     default:
@@ -1000,8 +1020,14 @@ ApplicationWindow {
             }
             
             currentIndex: switch (settingsBridge.theme) {
-                case "violet":
+                case "black-pass":
                     return 1;
+                case "white-pass":
+                    return 2;
+                case "violet":
+                    return 3;
+                case "navy":
+                    return 4;
                 default:
                     return 0;
             }
